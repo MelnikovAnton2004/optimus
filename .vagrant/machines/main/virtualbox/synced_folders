@@ -1,0 +1,1 @@
+{"rsync":{"/vagrant":{"type":"rsync","guestpath":"/vagrant","hostpath":"C:/Users/Имя/Desktop/Новая папка (3)/optimus","disabled":false,"__vagrantfile":true,"owner":"vagrant","group":"vagrant"}}}
