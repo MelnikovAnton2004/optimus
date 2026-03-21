@@ -1,1 +1,1 @@
-{"disk":[{"uuid":"1b57e2a0-2aa8-4d6a-9005-f215baaef4b6","port":"0","device":"0","name":"vagrant_primary","controller":"IDE"}],"floppy":[],"dvd":[]}
+{"disk":[{"uuid":"90c823d3-bf8a-4b3f-a061-1470cb7ccdc6","port":"0","device":"0","name":"vagrant_primary","controller":"IDE"}],"floppy":[],"dvd":[]}

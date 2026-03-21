@@ -1,0 +1,159 @@
+---
+- name: Setup Docker and run all containers
+  hosts: all
+  become: yes
+  become_user: root
+  
+  vars:
+    ansible_python_interpreter: /usr/bin/python3
+    repo_path: "/vagrant/task"
+    
+  tasks:
+    - name: Install Docker prerequisites
+      yum:
+        name:
+          - yum-utils
+          - git
+          - jq
+          - python3-pip
+        state: present
+      tags: [docker]
+    
+    - name: Add Docker repository
+      command: yum-config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
+      tags: [docker]
+    
+    - name: Install Docker CE
+      yum:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-compose-plugin
+        state: present
+      tags: [docker]
+    
+    - name: Start and enable Docker service
+      systemd:
+        name: docker
+        state: started
+        enabled: yes
+      tags: [docker]
+    
+    - name: Add vagrant and neoflex users to docker group
+      user:
+        name: "{{ item }}"
+        groups: docker
+        append: yes
+      loop:
+        - vagrant
+        - neoflex
+      tags: [docker]
+    
+    - name: Install Docker Python SDK for Ansible
+      pip:
+        name: 
+          - docker
+          - requests
+        state: present
+        executable: pip3
+      tags: [docker]
+    
+    - name: Build Docker image for task 1
+      community.docker.docker_image:
+        name: neoflex-demo:fixed
+        source: build
+        build:
+          path: "{{ repo_path }}/2.docker/fixit"
+        force_source: yes
+      become_user: vagrant
+      tags: [task1]
+    
+    - name: Run container for task 1
+      community.docker.docker_container:
+        name: demo-app
+        image: neoflex-demo:fixed
+        state: started
+        restart_policy: always
+        ports:
+          - "8081:8080"
+      tags: [task1]
+    
+    - name: Run PostgreSQL with tmpfs
+      community.docker.docker_container:
+        name: postgres-tmpfs
+        image: postgres:13
+        state: started
+        restart_policy: always
+        env:
+          POSTGRES_PASSWORD: 1234
+        ports:
+          - "5432:5432"
+        tmpfs:
+          - /var/lib/postgresql/data:rw,noexec,nosuid,size=512m
+      tags: [task2]
+    
+    - name: Run container with host network
+      community.docker.docker_container:
+        name: host-network-test
+        image: alpine:latest
+        state: started
+        command: sleep 3600
+        network_mode: host
+      tags: [task3]
+    
+    - name: Copy Dockerfile_dev for task 4
+      copy:
+        src: files/Dockerfile_dev
+        dest: "{{ repo_path }}/2.docker/go_docker/Dockerfile_dev"
+      tags: [task4]
+    
+    - name: Copy Dockerfile_prod for task 4
+      copy:
+        src: files/Dockerfile_prod
+        dest: "{{ repo_path }}/2.docker/go_docker/Dockerfile_prod"
+      tags: [task4]
+    
+    - name: Build Go app dev image
+      community.docker.docker_image:
+        name: go-app:dev
+        source: build
+        build:
+          path: "{{ repo_path }}/2.docker/go_docker"
+          dockerfile: Dockerfile_dev
+        force_source: yes
+      become_user: vagrant
+      tags: [task4]
+    
+    - name: Build Go app prod image
+      community.docker.docker_image:
+        name: go-app:prod
+        source: build
+        build:
+          path: "{{ repo_path }}/2.docker/go_docker"
+          dockerfile: Dockerfile_prod
+        force_source: yes
+      become_user: vagrant
+      tags: [task4]
+    
+    - name: Run Go app dev container
+      community.docker.docker_container:
+        name: go-app-dev
+        image: go-app:dev
+        state: started
+        restart_policy: always
+        ports:
+          - "9001:9001"
+        volumes:
+          - "{{ repo_path }}/2.docker/go_docker:/app"
+      tags: [task4]
+    
+    - name: Run Go app prod container
+      community.docker.docker_container:
+        name: go-app-prod
+        image: go-app:prod
+        state: started
+        restart_policy: always
+        ports:
+          - "80:9001"
+      tags: [task4]

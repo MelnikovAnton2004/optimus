@@ -1,0 +1,5 @@
+# Vagrant
+.vagrant/
+
+# Vagrant box files (опционально, если не хотите хранить образы)
+# *.box

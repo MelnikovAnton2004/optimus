@@ -81,7 +81,7 @@ EOF
   config.vm.define "main" do |main|
     main.vm.hostname = "main"
     main.vm.network "public_network", bridge: nil, type: "dhcp"
-    main.vm.network "forwarded_port", guest: 2222, host: 2222, id: "ssh_main", auto_correct: true
+    main.vm.network "forwarded_port", guest: 2222, host: 2222, id: "ssh_main", auto_correct: false
     
     main.vm.disk :disk, size: "10GB", primary: true
     
@@ -103,21 +103,33 @@ EOF
   config.vm.define "infra" do |infra|
     infra.vm.hostname = "infra"
     infra.vm.network "public_network", bridge: nil, type: "dhcp"
-    infra.vm.network "forwarded_port", guest: 2222, host: 2223, id: "ssh_infra", auto_correct: true
+    infra.vm.network "forwarded_port", guest: 2222, host: 2223, id: "ssh_infra", auto_correct: false
     
+    infra.vm.network "forwarded_port", guest: 80, host: 8080, id: "go_prod"
+    infra.vm.network "forwarded_port", guest: 9001, host: 9001, id: "go_dev"
+    infra.vm.network "forwarded_port", guest: 8080, host: 8081, id: "tomcat"
+    infra.vm.network "forwarded_port", guest: 5433, host: 5433, id: "postgres"
+
     infra.vm.disk :disk, size: "10GB", primary: true
     
     infra.vm.provider "virtualbox" do |v|
       v.memory = 2048
-      v.cpus = 1
+      v.cpus = 2
       v.gui = true
-      
       v.customize ["modifyvm", :id, "--graphicscontroller", "vmsvga"]
       v.customize ["modifyvm", :id, "--vram", "64"]
       v.customize ["modifyvm", :id, "--accelerate3d", "on"]
     end
     
-    infra.vm.provision "shell", inline: $security_hardening
+    #infra.vm.provision "shell", inline: $security_hardening
     infra.vm.provision "shell", inline: $gui_install
+    
+
+    infra.vm.provision "ansible" do |ansible|
+      ansible.playbook = "ansible/playbook.yml"
+      ansible.verbose = "vv"
+      ansible.limit = "all"
+    end
   end
+
 end

@@ -1,0 +1,31 @@
+FROM golang:1.17.0 AS builder
+
+WORKDIR /app
+
+COPY go.mod ./
+RUN go mod download
+
+COPY . .
+
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-w -s" -o /go/bin/main
+
+FROM alpine:3.14
+
+RUN addgroup -g 1000 appgroup && \
+    adduser -u 1000 -G appgroup -D appuser
+
+RUN mkdir -p /static
+
+WORKDIR /app
+
+COPY --from=builder /go/bin/main /app/main
+
+COPY --from=builder /app/static/ /static/
+
+RUN chown -R appuser:appgroup /app /static
+
+USER appuser
+
+EXPOSE 9001
+
+CMD ["/app/main"]
