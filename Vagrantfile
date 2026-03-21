@@ -53,7 +53,7 @@ Vagrant.configure("2") do |config|
     echo ">>> Security hardening completed!"
   SHELL
 
-  #СКРИПТ УСТАНОВКИ GUI
+  #СКРИПТ УСТАНОВКИ GUI 
   $gui_install = <<-SHELL
     set -e
     
